@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -163,6 +164,113 @@ def verify_runtime_workbench(fresh: Path, learner: Path, logfile: Path, env: dic
             raise ValueError('relocated runtime lost fixed modern tests')
 
 
+def verify_runtime_learning_actions(fresh: Path, logfile: Path, env: dict) -> None:
+    """Replay the actual user path from the extracted root EXE, with Cargo available.
+
+    The separate empty-PATH launch test does not exercise learner compilation.
+    This test must invoke the same HTTP save/action/job endpoints used by the
+    visible buttons. The executable self-spawn must reach the real CLI checker.
+    """
+    exe = fresh/'RustAppLab.exe'
+    server_log = logfile.with_name('workbench-native-learning-server.txt')
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with logfile.open('w', encoding='utf-8') as evidence:
+        with running_workbench([str(exe), '--port', '0'], fresh.parent, server_log, env) as base:
+            def fetch(route, fields=None):
+                body = None if fields is None else urllib.parse.urlencode(fields).encode('ascii')
+                req = urllib.request.Request(base+route, data=body, headers={
+                    'Origin': base, 'X-RustAppLab': 'workbench',
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'})
+                with opener.open(req, timeout=10) as response:
+                    return json.load(response)
+
+            def file(course, rel):
+                return fetch('/api/file?'+urllib.parse.urlencode({'id':course, 'path':rel}))
+
+            def save(course, rel, content, project):
+                old = file(course, rel)
+                fetch('/api/save', {'id':course, 'path':rel, 'content':content,
+                                    'revision':old['revision'], 'project_path':project})
+                if file(course, rel)['content'] != content:
+                    raise ValueError('native EXE did not save learner source: '+rel)
+
+            def create(course):
+                project = fetch('/api/create', {'id':course})['project']['path']
+                if not Path(project).resolve().is_relative_to(fresh.resolve()):
+                    raise ValueError('native EXE used the wrong learning workspace')
+                return project
+
+            def action(course, kind, step, project, expected, marker, args=''):
+                started = fetch('/api/action', {'id':course, 'action':kind, 'step':str(step),
+                                                'args':args, 'project_path':project})
+                deadline = time.monotonic()+180
+                while time.monotonic() < deadline:
+                    job = fetch('/api/job?id='+str(started['id']))
+                    if job['status'] != 'running':
+                        evidence.write(json.dumps(job, ensure_ascii=False)+'\n')
+                        evidence.flush()
+                        if ((job['course_id'], job['action'], job['step'], job['status']) !=
+                                (course, kind, step, expected) or job['stale'] or
+                                not isinstance(job['exit_code'], int) or
+                                (job['exit_code'] == 0) != (expected == 'succeeded') or
+                                marker not in job['output'] or
+                                '未知工作台选项' in job['output']):
+                            raise ValueError('native EXE learning action failed: '+str(job))
+                        if kind == 'check' and ('RustAppLab.exe' not in job['output'] or
+                                                '"learn", "check"' not in job['output']):
+                            raise ValueError('check did not exercise the packaged EXE self-spawn')
+                        return job
+                    time.sleep(.15)
+                raise TimeoutError(f'native EXE action did not complete: {course} {kind} {step}')
+
+            first = create('firstcard')
+            action('firstcard', 'check', 1, first, 'failed', '期待：')
+            original = file('firstcard', 'src/main.rs')['content']
+            fixed = original.replace('println!("等待完成第一张任务卡");',
+                                     'println!("今日任务卡 | {name} | {task}");')
+            if fixed == original:
+                raise ValueError('FirstCard starter contract changed')
+            save('firstcard', 'src/main.rs', fixed, first)
+            action('firstcard', 'check', 1, first, 'succeeded', '四项都通过了')
+            action('firstcard', 'run', 1, first, 'succeeded',
+                   '今日任务卡 | 林 果 | 整理桌面', '林 果\n整理桌面')
+
+            for course in ('unitlab', 'quizdeck'):
+                project = create(course)
+                action(course, 'check', 1, project, 'failed', '[FAIL] 第 1 步')
+                reference = (ROOT/'apps'/course/'src/lib.rs').read_text(encoding='utf-8')
+                for step in (1, 2, 3):
+                    pattern = re.compile(
+                        rf'(?ms)(^    // LESSON {step} BEGIN\n).*?(^    // LESSON {step} END$)')
+                    current = file(course, 'src/lib.rs')['content']
+                    fragment = pattern.search(reference)
+                    if fragment is None or f'TODO({step})' not in current:
+                        raise ValueError(f'{course} step {step} starter contract changed')
+                    repaired, count = pattern.subn(lambda _: fragment.group(0), current)
+                    if count != 1 or repaired == current:
+                        raise ValueError(f'{course} step {step} did not repair exactly one fragment')
+                    if any(f'TODO({later})' not in repaired for later in range(step+1, 4)):
+                        raise ValueError('native EXE regression skipped a later learner step')
+                    save(course, 'src/lib.rs', repaired, project)
+                    action(course, 'check', step, project, 'succeeded', f'[PASS] 第 {step} 步')
+                if course == 'unitlab':
+                    action(course, 'run', 3, project, 'succeeded',
+                           '-10.00 c = 14.00 f', 'convert\n-10\nc\nf')
+                    action(course, 'run', 3, project, 'failed',
+                           '温度和长度不能互相换算', 'convert\n25\nc\nm')
+                else:
+                    save(course, 'samples/deck.tsv', '构建工具\tcargo\n2+3\t5\n学习主题\tRust\n', project)
+                    save(course, 'samples/answers.txt', 'Cargo\n4\nRust\n', project)
+                    result = action(course, 'run', 3, project, 'succeeded', 'score=2/3',
+                                    'check\nsamples/deck.tsv\nsamples/answers.txt')
+                    if '复习：2+3' not in result['output']:
+                        raise ValueError('native EXE QuizDeck missed the wrong-answer report')
+                    save(course, 'samples/answers.txt', 'Cargo\n4\n', project)
+                    action(course, 'run', 3, project, 'failed', '答案数量必须等于题目数量',
+                           'check\nsamples/deck.tsv\nsamples/answers.txt')
+            print('windows-native-exe-learning-actions PASS: seven steps, three real starter failures, personal/invalid inputs', flush=True)
+
+
 def main() -> int:
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args();out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
@@ -241,6 +349,12 @@ def main() -> int:
             if system=='Windows':
                 steps.append({'step':'windows-native-exe','passed':True,
                               'log':'logs/'+server_log.name,'sha256':digest(server_log)})
+                version_output=run('windows-native-exe-version',[fresh/'RustAppLab.exe','--version'],cwd=fresh.parent,custom_env=student_env)
+                if version not in version_output: raise ValueError('native EXE CLI version mismatch')
+                actions_log=logs/'workbench-native-learning-actions.txt'
+                verify_runtime_learning_actions(fresh, actions_log, student_env)
+                steps.append({'step':'windows-native-exe-learning-actions','passed':True,
+                              'log':'logs/'+actions_log.name,'sha256':digest(actions_log)})
             original=(learner/'src/main.rs').read_bytes()
             run('firstcard-no-overwrite',[lab,'beginner','start',learner],cwd=fresh,expected=2)
             if original!=(learner/'src/main.rs').read_bytes(): raise ValueError('existing learner overwritten')

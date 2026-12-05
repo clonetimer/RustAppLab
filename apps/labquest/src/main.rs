@@ -26,6 +26,17 @@ fn launch_workbench(exe: &Path, args: &[OsString]) -> Result<(), String> {
     }
 }
 
+// The root EXE is both the double-click entry and the real LabQuest CLI.
+// The workbench launches current_exe() with "learn check" from the learner
+// directory. Never redirect an explicit CLI command or change its cwd.
+fn launcher_arguments(args: &[OsString]) -> bool {
+    args.is_empty()
+        || matches!(
+            args.first().and_then(|arg| arg.to_str()),
+            Some("--workspace" | "--port" | "--open" | "--help" | "-h" | "help")
+        )
+}
+
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let exe = std::env::current_exe().ok();
@@ -34,11 +45,12 @@ fn main() {
         .and_then(Path::file_stem)
         .and_then(|name| name.to_str())
         .is_some_and(|name| name.eq_ignore_ascii_case("RustAppLab"));
-    let result = if let Some(path) = exe.as_deref().filter(|_| launcher) {
-        launch_workbench(path, &args)
-    } else {
-        labquest::run(&args)
-    };
+    let result =
+        if let Some(path) = exe.as_deref().filter(|_| launcher && launcher_arguments(&args)) {
+            launch_workbench(path, &args)
+        } else {
+            labquest::run(&args)
+        };
     if let Err(err) = result {
         eprintln!("LabQuest 错误：{err}");
         if launcher && args.is_empty() {
@@ -48,5 +60,30 @@ fn main() {
             eprintln!("运行 `cargo run -p labquest -- help` 查看帮助。");
         }
         std::process::exit(2);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::launcher_arguments;
+    use std::ffi::OsString;
+
+    #[test]
+    fn only_default_and_bare_workbench_options_launch_browser_mode() {
+        assert!(launcher_arguments(&[]));
+        for flag in ["--workspace", "--port", "--open", "--help", "-h", "help"] {
+            assert!(launcher_arguments(&[OsString::from(flag)]));
+        }
+        for command in [
+            "learn", "beginner", "studio", "workbench", "app", "version", "--version",
+        ] {
+            assert!(!launcher_arguments(&[OsString::from(command)]));
+        }
+        assert!(!launcher_arguments(&[
+            "learn".into(),
+            "check".into(),
+            "我的 学员".into(),
+            "1".into(),
+        ]));
     }
 }

@@ -219,7 +219,7 @@ def collect_assets(inputs: Path, output: Path) -> dict:
         folder=inputs/f'delivery-{system}';data=checked_report(folder/'candidate.json')
         if data.get('version')!=version or data.get('system')!=os_name:raise ValueError('wrong native delivery version/platform')
         required={'workbench-relocated-launcher','firstcard-create','firstcard-no-overwrite','firstcard-red','firstcard-green','firstcard-personal-output','firstcard-readonly-next','c1-real-demo','c2-runtime-restart-0','c2-runtime-restart-1'}
-        if os_name=='Windows': required.add('windows-native-exe')
+        if os_name=='Windows': required.update({'windows-native-exe','windows-native-exe-version','windows-native-exe-learning-actions'})
         if not required.issubset({step['step'] for step in data['steps']}):raise ValueError('first-use path incomplete')
         fresh=checked_report(folder/'fresh-archive.json')
         source=folder/f'RustAppLab-{version}-source.zip'
