@@ -1,4 +1,4 @@
-# Rust AppLab · 0.19.0-rc.7 候选发布版
+# Rust AppLab · 0.19.0-rc.8 候选发布版
 
 通过亲手制作小软件学习 Rust：先读懂输入和输出，每次实现一个函数，用自己的数据验证，最后完成独立作品。
 
@@ -44,15 +44,15 @@
 
 ## 选择下载内容
 
-网页工作台随 **0.19.0-rc.7** 源码和对应平台运行包交付。请从 [Releases](https://github.com/clonetimer/RustAppLab/releases) 选择该版本及其校验文件；发布资格以同一提交的 CI 与实际 Release 为准。也可下载 [当前 main 源码 ZIP](https://github.com/clonetimer/RustAppLab/archive/refs/heads/main.zip)。已发布的 rc.6 及更早的包保持原样，不会自动获得 EXE 入口；rc.7 的下载以实际 Release 为准。
+网页工作台随 **0.19.0-rc.8** 源码和对应平台运行包交付。请从 [Releases](https://github.com/clonetimer/RustAppLab/releases) 选择该版本及其校验文件；发布资格以同一提交的 CI 与实际 Release 为准。也可下载 [当前 main 源码 ZIP](https://github.com/clonetimer/RustAppLab/archive/refs/heads/main.zip)。已发布的 rc.7 及更早包保持原样。rc.7 的根 EXE 会把内部 learn check 误送到工作台参数解析，临时使用包内 START_WORKBENCH_WINDOWS.cmd 可绕过；rc.8 修复该问题并增加从真实 EXE 执行前三课七步的验收。rc.8 下载以实际 Release 为准。
 
 更新时解压到新的平台文件夹，保留原来的 `my-...` 工程，再从工作台打开其实际路径。
 
 | 目的 | 下载包 | 需要什么 |
 |---|---|---|
-| 直接打开工作台、体验成品 | `RustAppLab-0.19.0-rc.7-<平台>-runtime.zip` | 对应系统；工作台与参考程序已编译，运行或检查自己的 Rust 仍需 Rust/Cargo |
-| 使用完整源码与课程 | `RustAppLab-0.19.0-rc.7-source.zip` | Rust/Cargo 与系统构建工具；首次打开会编译本地工作台 |
-| 只取学员骨架 | `RustAppLab-0.19.0-rc.7-learner-kit.zip` | 17 个基础/进阶 A/B 工程；核心 TODO 待完成，不含 C1/C2 vendor |
+| 直接打开工作台、体验成品 | `RustAppLab-0.19.0-rc.8-<平台>-runtime.zip` | 对应系统；工作台与参考程序已编译，运行或检查自己的 Rust 仍需 Rust/Cargo |
+| 使用完整源码与课程 | `RustAppLab-0.19.0-rc.8-source.zip` | Rust/Cargo 与系统构建工具；首次打开会编译本地工作台 |
+| 只取学员骨架 | `RustAppLab-0.19.0-rc.8-learner-kit.zip` | 17 个基础/进阶 A/B 工程；核心 TODO 待完成，不含 C1/C2 vendor |
 | 离线完成异步课程 | `C1-learner-offline.zip`、`C2-learner-offline.zip` | Rust 1.85.0 已安装；包内提供锁定依赖源码 |
 | 对照异步参考实现 | `C1-reference-offline.zip`、`C2-reference-offline.zip` | Rust 1.85.0；不是预编译 EXE |
 

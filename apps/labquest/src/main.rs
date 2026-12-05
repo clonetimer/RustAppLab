@@ -45,12 +45,12 @@ fn main() {
         .and_then(Path::file_stem)
         .and_then(|name| name.to_str())
         .is_some_and(|name| name.eq_ignore_ascii_case("RustAppLab"));
-    let result =
-        if let Some(path) = exe.as_deref().filter(|_| launcher && launcher_arguments(&args)) {
-            launch_workbench(path, &args)
-        } else {
-            labquest::run(&args)
-        };
+    let launch = launcher && launcher_arguments(&args);
+    let result = if let Some(path) = exe.as_deref().filter(|_| launch) {
+        launch_workbench(path, &args)
+    } else {
+        labquest::run(&args)
+    };
     if let Err(err) = result {
         eprintln!("LabQuest 错误：{err}");
         if launcher && args.is_empty() {
@@ -74,11 +74,11 @@ mod tests {
         for flag in ["--workspace", "--port", "--open", "--help", "-h", "help"] {
             assert!(launcher_arguments(&[OsString::from(flag)]));
         }
-        for command in [
-            "learn", "beginner", "studio", "workbench", "app", "version", "--version",
-        ] {
+        for command in ["learn", "beginner", "studio", "app", "--version"] {
             assert!(!launcher_arguments(&[OsString::from(command)]));
         }
+        assert!(!launcher_arguments(&["workbench".into()]));
+        assert!(!launcher_arguments(&["version".into()]));
         assert!(!launcher_arguments(&[
             "learn".into(),
             "check".into(),
