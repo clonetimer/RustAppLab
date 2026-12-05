@@ -1,16 +1,16 @@
 # Rust AppLab 网页学习工作台
 
-在同一网页阅读中文任务卡、修改学员工程、运行程序和进行正式检查。适用于 0.19.0-rc.6 源码包和对应平台的运行包。
+在同一网页阅读中文任务卡、修改学员工程、运行程序和进行正式检查。适用于 0.19.0-rc.7 源码包和对应平台的运行包。
 
 ## 启动工作台
 
-1. 完整解压到可以写入的目录。Windows x64 双击 `START_WORKBENCH_WINDOWS.cmd`。Linux x86_64 在解压目录打开终端，执行 `./START_WORKBENCH.sh`。
+1. 完整解压到可以写入的目录。Windows x64 运行包双击根目录 `RustAppLab.exe`，源码包双击 `START_WORKBENCH_WINDOWS.cmd`。Linux x86_64 在解压目录打开终端，执行 `./START_WORKBENCH.sh`。
 2. 启动后保留终端窗口。若浏览器未自动打开，从窗口里的 `RUSTAPPLAB_WORKBENCH_URL=` 后复制完整的 `http://127.0.0.1:端口/` 地址，粘贴到浏览器地址栏。每次启动以当前窗口打印的地址为准。工作台只在本机访问。
 3. 学完先保存。回到启动窗口按 Ctrl+C，停止本次工作台服务。
 
 源码包首次打开时，脚本调用 Cargo 编译工作台。运行包自带编译好的 LabQuest，可直接打开页面。两个包都需要本机 Rust/Cargo 和系统构建工具，才能编译、运行或正式检查你的 Rust 源码。Windows 使用 MSVC 工具链及 Windows SDK，Linux 使用本机编译和链接工具。StoreDesk 还需要该课程原有的系统 SQLite 环境。具体要求见 [支持平台](../SUPPORTED_PLATFORMS.md) 和 [StoreDesk SQLite 环境说明](SQLITE_SETUP.md)。
 
-脚本默认用脚本所在目录作为工作区。直接启动脚本且不传参数时，它会尝试打开浏览器。给脚本传入参数时，只有显式传入 `--open` 才会尝试打开浏览器。
+EXE 默认用自身所在目录作为工作区，即使从快捷方式或其他目录启动也一致。启动时提示 PATH 是否存在 Rust/Cargo；该提示不替代实际编译和 MSVC 链接器验证。保留启动窗口，保存后再退出。脚本默认用脚本所在目录作为工作区。直接启动脚本且不传参数时，它会尝试打开浏览器。给脚本传入参数时，只有显式传入 `--open` 才会尝试打开浏览器。
 
 ## 从 FirstCard 开始
 
