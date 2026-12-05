@@ -1,4 +1,4 @@
-# Rust AppLab 0.19.0-rc.7 · 从下载到第一次使用
+# Rust AppLab 0.19.0-rc.8 · 从下载到第一次使用
 
 **已经完成 FirstCard？直接打开 [FirstCard 做完之后](course/AFTER_FIRSTCARD.md)**：先确认自己能解释变量和参数，再进入 UnitLab。下面第 1–3 节是首次安装和起步步骤，不必每次重做。
 
@@ -21,6 +21,8 @@
 选择本机对应的 `windows-x64-msvc-runtime.zip` 或 `linux-x86_64-runtime.zip`，可直接打开已编译的网页工作台和参考程序。Windows 解压后双击根目录 `RustAppLab.exe`，其他参考程序在 `bin/`，先读 `START_RUNTIME.md`；FirstCard/Studio 的中文任务卡和编辑界面已内置，但运行、检查自己的源码仍需 Rust/Cargo。参考程序的成功不会记为学员成绩。
 
 `learner-kit.zip` 是17个基础/进阶A/B学员工程的源码骨架。C1/C2另有 `learner-offline.zip`（核心 TODO）和 `reference-offline.zip`（完整参考），均带 vendor 依赖源码。**这些源码包都不包含 Rust 编译器、MSVC 或 Linux C 工具链。**
+
+rc.7 的根 EXE 若提示“未知工作台选项：learn”，不是课程代码或工具链问题。保存、关闭原 EXE，双击包内 START_WORKBENCH_WINDOWS.cmd 后打开原工程；rc.8 修复此缺陷。升级请解压到新目录、保留并重新打开旧工程。
 
 ## 2. 准备开发环境
 
