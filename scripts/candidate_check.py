@@ -48,7 +48,10 @@ def pack_runtime(destination: Path, files: dict[str, Path], info: dict, notices:
     content[launcher] = (ROOT/launcher).read_bytes()
     if info['system'] == 'Windows':
         # Native filename-selected entry point; no extra runtime.
-        content['RustAppLab.exe'] = content['bin/labquest.exe']
+        native = content.get('bin/labquest.exe')
+        if not native:
+            raise ValueError('missing or empty native Windows LabQuest executable')
+        content['RustAppLab.exe'] = native
     content['LICENSE']=(ROOT/'LICENSE').read_bytes()
     content['BUILD_INFO.json']=(json.dumps(info,ensure_ascii=False,indent=2)+'\n').encode()
     content.update(notices)
