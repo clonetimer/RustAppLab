@@ -46,6 +46,12 @@ def pack_runtime(destination: Path, files: dict[str, Path], info: dict, notices:
     content = {name:path.read_bytes() for name,path in files.items()}
     launcher = 'START_WORKBENCH_WINDOWS.cmd' if info['system'] == 'Windows' else 'START_WORKBENCH.sh'
     content[launcher] = (ROOT/launcher).read_bytes()
+    if info['system'] == 'Windows':
+        # Native filename-selected entry point; no extra runtime.
+        native = content.get('bin/labquest.exe')
+        if not native:
+            raise ValueError('missing or empty native Windows LabQuest executable')
+        content['RustAppLab.exe'] = native
     content['LICENSE']=(ROOT/'LICENSE').read_bytes()
     content['BUILD_INFO.json']=(json.dumps(info,ensure_ascii=False,indent=2)+'\n').encode()
     content.update(notices)
@@ -60,7 +66,7 @@ Windows结果来自CI runner，不代表你的Win10/11已经验收。Linux需兼
 
 ## 在浏览器学习 FirstCard、12 个 Studio 项目和 D1–D6 专项
 
-Windows 双击 START_WORKBENCH_WINDOWS.cmd，Linux 在解压目录运行 ./START_WORKBENCH.sh。请保持终端打开。
+Windows 双击根目录 RustAppLab.exe，Linux 在解压目录运行 ./START_WORKBENCH.sh。请保持启动窗口打开，保存代码后按 Ctrl+C 退出。\nWindows 也保留 START_WORKBENCH_WINDOWS.cmd 兼容入口。
 若浏览器未自动打开，把终端中 http://127.0.0.1 地址复制到浏览器。可直接打开已有项目，在工作台读任务、编辑、保存并检查。
 “查知识 · 找实验”关联 Rust Book、本地讲义与编译错误对照实验；7 个 Book 专项入口可创建个人副本、编辑并运行真实测试。
 如 Linux 解压后没有执行权限，运行 chmod +x START_WORKBENCH.sh bin/*。正式检查与运行学员程序需要 Rust 和 Cargo。
@@ -96,14 +102,19 @@ THIRD_PARTY保留构建所用锁定依赖的清单与授权文本；完整依赖
 def verify_runtime_workbench(fresh: Path, learner: Path, logfile: Path, env: dict) -> None:
     """Run the packaged launcher in the relocated archive with no repository cwd."""
     if os.name == 'nt':
-        # Use only relative, fixed command tokens so cmd.exe never needs to
-        # reinterpret the absolute extraction path or any user-supplied text.
-        cmd = ['cmd.exe', '/d', '/c', 'START_WORKBENCH_WINDOWS.cmd']
+        # Exercise the actual double-click entry point without Cargo on PATH or repo cwd.
+        cmd = [str(fresh/'RustAppLab.exe')]
+        cwd = fresh.parent
+        launch_env = dict(env, PATH='')
     else:
         launcher = fresh/'START_WORKBENCH.sh'
         launcher.chmod(0o755)  # ZipFile.extractall does not restore POSIX modes.
-        cmd = [str(launcher)]
-    with running_workbench([*cmd, '--port', '0', '--workspace', '.'], fresh, logfile, env) as base:
+        cmd = [str(launcher), '--port', '0', '--workspace', '.']
+        cwd = fresh
+        launch_env = env
+    with running_workbench(cmd, cwd, logfile, launch_env) as base:
+        if os.name == 'nt' and '工具链尚未准备' not in logfile.read_text(encoding='utf-8', errors='replace'):
+            raise ValueError('native EXE did not report missing Rust/Cargo on PATH')
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
         def fetch(route, fields=None):
@@ -211,6 +222,8 @@ def main() -> int:
                 launcher = 'START_WORKBENCH_WINDOWS.cmd' if system=='Windows' else 'START_WORKBENCH.sh'
                 if launcher not in z.namelist() or (system=='Linux' and not (z.getinfo(launcher).external_attr >> 16) & 0o111):
                     raise ValueError('runtime ZIP launcher missing or not executable')
+                if system=='Windows' and ('RustAppLab.exe' not in z.namelist() or z.read('RustAppLab.exe') != z.read('bin/labquest.exe')):
+                    raise ValueError('runtime native EXE missing or differs from verified LabQuest build')
                 z.extractall(fresh)
                 for line in z.read('FILES_SHA256SUMS.txt').decode().splitlines():
                     sha,name=line.split('  ',1)
@@ -225,6 +238,9 @@ def main() -> int:
             verify_runtime_workbench(fresh, learner, server_log, student_env)
             steps.append({'step':'workbench-relocated-launcher','passed':True,
                           'log':'logs/'+server_log.name,'sha256':digest(server_log)})
+            if system=='Windows':
+                steps.append({'step':'windows-native-exe','passed':True,
+                              'log':'logs/'+server_log.name,'sha256':digest(server_log)})
             original=(learner/'src/main.rs').read_bytes()
             run('firstcard-no-overwrite',[lab,'beginner','start',learner],cwd=fresh,expected=2)
             if original!=(learner/'src/main.rs').read_bytes(): raise ValueError('existing learner overwritten')

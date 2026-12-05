@@ -1,4 +1,5 @@
 """Keep the maintainer evidence and learner distribution contracts independent."""
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -26,13 +27,40 @@ class WorkbenchDeliveryTests(unittest.TestCase):
                                  ('Linux','START_WORKBENCH.sh')):
             with self.subTest(system=system), tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp)/'runtime.zip'
-                candidate_check.pack_runtime(path, {}, {'system':system,'machine':'x64','version':'test'}, {})
+                # Synthetic payload only tests archive layout and checksum wiring.
+                # The delivery workflow separately builds and runs real native binaries.
+                suffix = '.exe' if system == 'Windows' else ''
+                name = 'bin/labquest' + suffix
+                binary = Path(tmp)/('labquest' + suffix)
+                payload = b'fixture: labquest binary bytes'
+                binary.write_bytes(payload)
+                candidate_check.pack_runtime(path, {name: binary},
+                                             {'system':system,'machine':'x64','version':'test'}, {})
                 with zipfile.ZipFile(path) as archive:
                     self.assertEqual(archive.read(launcher), (package.ROOT/launcher).read_bytes())
                     self.assertIn(launcher, archive.read('FILES_SHA256SUMS.txt').decode())
                     self.assertIn(launcher, archive.read('START_RUNTIME.md').decode())
+                    self.assertEqual(archive.read(name), payload)
                     if system == 'Linux':
                         self.assertTrue((archive.getinfo(launcher).external_attr >> 16) & 0o111)
+                        self.assertNotIn('RustAppLab.exe', archive.namelist())
+                    else:
+                        self.assertEqual(archive.read('RustAppLab.exe'), payload)
+                        self.assertIn('RustAppLab.exe', archive.read('START_RUNTIME.md').decode())
+                        self.assertIn(hashlib.sha256(payload).hexdigest() + '  RustAppLab.exe',
+                                      archive.read('FILES_SHA256SUMS.txt').decode().splitlines())
+
+    def test_windows_runtime_rejects_missing_or_empty_labquest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'runtime.zip'
+            binary = Path(tmp)/'labquest.exe'
+            binary.write_bytes(b'')
+            info = {'system':'Windows','machine':'x64','version':'test'}
+            for files in ({}, {'bin/labquest.exe':binary}):
+                with self.subTest(files=files):
+                    with self.assertRaisesRegex(ValueError, 'missing or empty native Windows'):
+                        candidate_check.pack_runtime(path, files, info, {})
+                    self.assertFalse(path.exists())
 
     def test_new_browser_evidence_rejects_wrong_revision_or_incomplete_flow(self):
         with tempfile.TemporaryDirectory() as tmp:
