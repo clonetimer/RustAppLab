@@ -1,4 +1,4 @@
-# Rust AppLab 0.19.0-rc.6 · 从下载到第一次使用
+# Rust AppLab 0.19.0-rc.7 · 从下载到第一次使用
 
 **已经完成 FirstCard？直接打开 [FirstCard 做完之后](course/AFTER_FIRSTCARD.md)**：先确认自己能解释变量和参数，再进入 UnitLab。下面第 1–3 节是首次安装和起步步骤，不必每次重做。
 
@@ -18,7 +18,7 @@
 
 已下载旧包时，把新平台解压到另一个文件夹，保留已有 `my-...` 目录和个人记录。新平台可直接对旧工程路径执行第 4 节的 next/check，不需要重新完成 FirstCard。正式发布包仍以 Releases 中带版本号的 source.zip 及其校验值为准。
 
-选择本机对应的 `windows-x64-msvc-runtime.zip` 或 `linux-x86_64-runtime.zip`，可直接打开已编译的网页工作台和参考程序。解压后程序在 `bin/`，先读 `START_RUNTIME.md`；FirstCard/Studio 的中文任务卡和编辑界面已内置，但运行、检查自己的源码仍需 Rust/Cargo。参考程序的成功不会记为学员成绩。
+选择本机对应的 `windows-x64-msvc-runtime.zip` 或 `linux-x86_64-runtime.zip`，可直接打开已编译的网页工作台和参考程序。Windows 解压后双击根目录 `RustAppLab.exe`，其他参考程序在 `bin/`，先读 `START_RUNTIME.md`；FirstCard/Studio 的中文任务卡和编辑界面已内置，但运行、检查自己的源码仍需 Rust/Cargo。参考程序的成功不会记为学员成绩。
 
 `learner-kit.zip` 是17个基础/进阶A/B学员工程的源码骨架。C1/C2另有 `learner-offline.zip`（核心 TODO）和 `reference-offline.zip`（完整参考），均带 vendor 依赖源码。**这些源码包都不包含 Rust 编译器、MSVC 或 Linux C 工具链。**
 
@@ -41,7 +41,7 @@ StoreDesk 是后续数据库课程，另需系统 SQLite；新手开始 FirstCar
 
 ## 3. 零基础：FirstCard → UnitLab
 
-**推荐使用同页学习流程：** Windows 双击 `START_WORKBENCH_WINDOWS.cmd`；Linux 执行 `./START_WORKBENCH.sh`。保留启动窗口，浏览器会打开本机地址。在左侧选择 FirstCard，点击代码区的“开始本课”，阅读当前中文任务卡，直接在编辑区修改自己的源码，按“保存”后点击“检查本步”。失败时底部输出区会展开并显示原检查器的错误；通过后换自己的输入运行，再进入 UnitLab。完整操作见 [网页工作台指南](course/WORKBENCH.md)。
+**推荐使用同页学习流程：** Windows 运行包双击 `RustAppLab.exe`（源码包双击 `START_WORKBENCH_WINDOWS.cmd`）；Linux 执行 `./START_WORKBENCH.sh`。保留启动窗口，浏览器会打开本机地址。在左侧选择 FirstCard，点击代码区的“开始本课”，阅读当前中文任务卡，直接在编辑区修改自己的源码，按“保存”后点击“检查本步”。失败时底部输出区会展开并显示原检查器的错误；通过后换自己的输入运行，再进入 UnitLab。完整操作见 [网页工作台指南](course/WORKBENCH.md)。
 
 原有终端流程继续可用。在完整源码包根目录打开 PowerShell 或终端：
 
